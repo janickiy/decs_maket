@@ -99,8 +99,13 @@
   M.actions.wrGuestMode=()=>{M.state.guestMode=!M.state.guestMode;M.render();};
   const openConference=M.actions.openConference;
   M.actions.openConference=b=>{M.state.guestMode=false;openConference(b);};
-  const originalMeetingRender=M.screens.meetings.render;
-  M.screens.meetings.render=()=>originalMeetingRender().replace('<section class="cf-list-section"',`<div class="wr-shortcuts"><button data-go="recordings">${I('CirclePlay')}Записи и материалы ${I('ChevronRight')}</button><button data-go="folders">${I('Folder')}Мои папки ${I('ChevronRight')}</button></div><section class="cf-list-section"`);
+  if (!document.body.classList.contains('desktop-app')) {
+    const originalMeetingRender = M.screens.meetings.render;
+    M.screens.meetings.render = () => originalMeetingRender().replace(
+      '<section class="cf-list-section"',
+      `<div class="wr-shortcuts"><button data-go="recordings">${I('CirclePlay')}Записи и материалы ${I('ChevronRight')}</button><button data-go="folders">${I('Folder')}Мои папки ${I('ChevronRight')}</button></div><section class="cf-list-section"`
+    );
+  }
   const syncFields=['meetingTitle','meetingMeta','meetingItems','meetings','created','guestMode','participantName'];
   M.workspaceRefreshSnapshot=()=>JSON.parse(JSON.stringify({rooms:M.state.roomRefresh||{},fields:Object.fromEntries(syncFields.filter(k=>M.state[k]!==undefined).map(k=>[k,M.state[k]]))}));
   M.setWorkspaceRefreshSnapshot=value=>{

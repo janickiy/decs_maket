@@ -6,6 +6,7 @@ window.MS = {
     theme: "light",
     mic: true,
     camera: false,
+    callScreenSharing: false,
     chat: "team",
     messages: [],
     filter: "all",
@@ -32,6 +33,7 @@ window.MS = {
     if (["home", "calls"].includes(id)) id = "meetings";
     if (!this.screens[id]) return;
     this.closeModal();
+    if (this.state.screen === "call" && id !== "call") this.state.callScreenSharing = false;
     if (id === "prejoin") this.applyJoinPreferences?.();
     this.state.screen = id;
     this.render();

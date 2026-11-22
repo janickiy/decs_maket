@@ -5,7 +5,11 @@
   const records = [
     { title: 'Продукт. Следующая глава', meeting: 'product', date: '15 октября 2026', age: 1, time: '10:00', seconds: 2538, size: '128 МБ', mode: 'video', people: 5, owner: 'Вы', self: true },
     { title: 'Дизайн-ревью мобильного приложения', meeting: 'design', date: '14 октября 2026', age: 2, time: '14:30', seconds: 1866, size: '96 МБ', mode: 'video', people: 4, owner: 'Анна Кузнецова' },
-    { title: 'Планы на октябрь', meeting: 'plans', date: '12 октября 2026', age: 4, time: '09:00', seconds: 1722, size: '27 МБ', mode: 'audio', people: 4, owner: 'Вы', self: true },
+    {
+      title: 'Планы на октябрь', meeting: 'plans', date: '12 октября 2026', age: 4, time: '09:00',
+      seconds: 1722, size: '27 МБ', mode: 'audio', people: 4, owner: 'Вы', self: true,
+      downloadUrl: 'assets/recording-october.m4a',
+    },
     { title: 'Демо новой версии', meeting: 'demo', date: '11 октября 2026', age: 5, time: '16:00', seconds: 3252, size: '168 МБ', mode: 'video', people: 8, owner: 'Максим Петров', requested: true },
     { title: 'Продукт. Следующая глава', meeting: 'product', date: '15 октября 2026', age: 1, time: '10:45', seconds: 720, size: '42 МБ', mode: 'tracks', people: 5, owner: 'Вы', self: true },
     { title: 'Ежедневная синхронизация', meeting: 'live', date: '16 октября 2026', age: 0, time: '10:00', seconds: 0, size: '—', mode: 'video', people: 6, owner: 'Вы', self: true, live: true, processing: true },
@@ -90,10 +94,33 @@
     const query = S().query.trim().toLocaleLowerCase('ru-RU');
     return records.map((r, index) => ({ ...r, index })).filter(r => visible(r.index) && (S().status === 'live' ? r.live : !r.live) && (S().meeting === 'all' || r.meeting === S().meeting) && (S().period === 'all' || r.age <= Number(S().period)) && (!query || `${r.title} ${r.owner} ${labels[r.mode]}`.toLocaleLowerCase('ru-RU').includes(query))).sort((a, b) => S().sort === 'oldest' ? b.age - a.age || a.time.localeCompare(b.time) : a.age - b.age || b.time.localeCompare(a.time));
   }
+  function listAction(index) {
+    if (!document.body.classList.contains('desktop-app')) return menuButton(index);
+    if (!canDelete(index)) return '';
+    return `<button type="button" class="icon-button rr-delete-button" data-action="rrDelete" data-index="${index}" aria-label="Удалить запись: ${E(records[index].title)}" title="Удалить запись" aria-haspopup="dialog">${I('Trash2')}</button>`;
+  }
   function cards() {
     const list = found();
     if (!list.length) return `<div class="rr-empty">${I('CirclePlay')}<h2>Записи не найдены</h2><p>Попробуйте другую встречу или измените условия поиска.</p><button class="button secondary" data-action="rrReset">Сбросить фильтры</button></div>`;
-    return list.map(r => `<article class="rr-card"><button class="rr-open-cover" data-action="record" data-index="${r.index}" aria-label="Открыть запись: ${E(r.title)}">${cover(r, r.index)}</button><div class="rr-card-body"><span class="rr-kind">${I(icons[r.mode])}${labels[r.mode]}${r.processing ? ' · Идёт запись' : ''}</span><button class="rr-record-title" data-action="record" data-index="${r.index}">${E(r.title)}</button><p class="rr-card-meta">${E(r.date.replace(' 2026', ''))} · ${r.time} · ${people(r.people)}</p><p class="rr-owner">Организатор: ${E(owner(r))}</p></div><div class="rr-card-actions">${!r.processing ? `<button class="rr-watch" data-action="record" data-index="${r.index}">${I(r.mode === 'tracks' ? 'FolderOpen' : 'Play')}<span>${r.mode === 'tracks' ? 'Материалы' : r.mode === 'audio' ? 'Слушать' : 'Смотреть'}</span></button>` : `<span class="rr-processing">В эфире</span>`}${menuButton(r.index)}</div></article>`).join('');
+    return list.map(r => {
+      const title = E(r.title);
+      const action = { video: 'Смотреть', audio: 'Слушать', tracks: 'Материалы' }[r.mode];
+      return `<article class="rr-card">
+        <button class="rr-open-cover" data-action="record" data-index="${r.index}" aria-label="Открыть запись: ${title}">${cover(r, r.index)}</button>
+        <div class="rr-card-body">
+          <span class="rr-kind">${I(icons[r.mode])}${labels[r.mode]}${r.processing ? ' · Идёт запись' : ''}</span>
+          <button class="rr-record-title" data-action="record" data-index="${r.index}">${title}</button>
+          <p class="rr-card-meta">${E(r.date.replace(' 2026', ''))} · ${r.time} · ${people(r.people)}</p>
+          <p class="rr-owner">Организатор: ${E(owner(r))}</p>
+        </div>
+        <div class="rr-card-actions">
+          ${r.processing ? '<span class="rr-processing">В эфире</span>' : `<button class="rr-watch" data-action="record" data-index="${r.index}" aria-label="${action}: ${title}">
+            ${I(r.mode === 'tracks' ? 'FolderOpen' : 'Play')}<span>${action}</span>
+          </button>`}
+          ${listAction(r.index)}
+        </div>
+      </article>`;
+    }).join('');
   }
   function redrawResults() {
     const results = document.getElementById('rr-results');
@@ -147,9 +174,38 @@
     const content = item.status === 'processing' ? `<div class="rr-insight-empty">${I('Clock')}<strong>Материалы обрабатываются</strong><p>Расшифровка и итоги появятся после обработки записи.</p></div>` : item.status === 'unavailable' ? `<div class="rr-insight-empty">${I('FileText')}<strong>Материалы пока недоступны</strong><p>Для этой записи нет готовой расшифровки и итогов.</p></div>` : tab === 'transcript' ? `<div class="rr-transcript">${item.lines.map(([time,name,text]) => `<article><button data-action="rrSeek" data-time="${time}" aria-label="Перейти к ${clock(time)}">${clock(time)}</button><div><strong>${E(name)}</strong><p>${E(text)}</p></div></article>`).join('')}</div>` : `<div class="rr-summary"><p>${E(item.summary)}</p><h4>Решение</h4><p>${E(item.decision)}</p><h4>Задача</h4><p>${E(item.task)}</p><small>Пример итогов ИИ. Проверьте важные детали по записи.</small></div>`;
     return `<section class="rr-insights"><div class="rr-insight-tabs" role="group" aria-label="Материалы встречи">${[['transcript','Расшифровка'],['summary','Итоги ИИ']].map(([id,label]) => `<button data-action="rrMaterialTab" data-value="${id}" aria-pressed="${tab === id}">${label}</button>`).join('')}</div><div id="rr-insight-content">${content}</div><p class="rr-insight-demo">Демонстрационные материалы</p></section>`;
   }
-  function materialCard(r, index) {
-    const list = materials(r);
-    return `<section class="rr-info-card"><h3>Материалы</h3>${list.length ? list.map(([name, ext, icon]) => `<div class="rr-material"><span class="rr-file-icon">${I(icon)}</span><div><strong>${name}</strong><small>${ext} · демонстрационный файл</small></div><button class="icon-button" data-action="rrDownload" data-index="${index}" data-file="${ext}" aria-label="Скачать: ${name}">${I('Download')}</button></div>`).join('') : '<p class="rr-muted">Материалы пока не готовы.</p>'}</section>`;
+  function downloadButton(index, ext, label) {
+    return `<button type="button" class="icon-button" data-action="rrDownload" data-index="${index}" data-file="${ext}" aria-label="${label}" title="${label}" aria-haspopup="dialog">${I('Download')}</button>`;
+  }
+  function materialRow(index, [name, ext, icon], downloadUrl) {
+    const label = `Скачать ${name.toLocaleLowerCase('ru-RU')}`;
+    const description = downloadUrl ? 'демонстрационный фрагмент' : 'демонстрационный файл';
+    const download = downloadUrl
+      ? `<a class="icon-button" href="${E(downloadUrl)}" download="${E(records[index].title)}.${ext.toLowerCase()}" aria-label="${label}" title="${label}">${I('Download')}</a>`
+      : downloadButton(index, ext, label);
+    return `<div class="rr-material">
+      <span class="rr-file-icon" aria-hidden="true">${I(icon)}</span>
+      <div><strong>${name}</strong><small>${ext} · ${description}</small></div>
+      ${download}
+    </div>`;
+  }
+  function materialCard(r, index, desktop) {
+    const files = materials(r);
+    const downloadUrl = desktop ? r.downloadUrl : undefined;
+    const displayedFiles = desktop ? files.slice(0, 1) : files;
+    const content = displayedFiles.length
+      ? displayedFiles.map(file => materialRow(index, file, downloadUrl)).join('')
+      : '<p class="rr-muted">Материалы пока не готовы.</p>';
+    return `<section class="rr-info-card"><h3>Материалы</h3>${content}</section>`;
+  }
+  function playerControls(r) {
+    if (r.processing || r.mode === 'tracks') return '';
+    return `<div class="rr-player-controls">
+      <button class="icon-button" data-action="rrPlay" aria-label="${S().playing ? 'Приостановить' : 'Начать'} демо воспроизведения">${I(S().playing ? 'Pause' : 'Play')}</button>
+      <span id="rr-time">${clock(S().position)}</span>
+      <input id="rr-seek" type="range" min="0" max="${r.seconds}" value="${S().position}" aria-label="Позиция в записи"/>
+      <span>${clock(r.seconds)}</span>
+    </div><p class="rr-demo-note">Демонстрация плеера · медиафайл не подключён</p>`;
   }
   M.screens.recording = {
     title: 'Просмотр записи',
@@ -159,11 +215,12 @@
       S().position = Math.min(S().position, r.seconds);
       const desktop = document.body.classList.contains('desktop-app');
       const tracks = r.mode === 'tracks';
+      const heading = `<span class="rr-eyebrow">${labels[r.mode]}</span><h2>${E(r.title)}</h2><p>${E(r.date)} · ${people(r.people)}</p>`;
       return M.shell(`<section class="rr-player-page">
         <button class="rr-back" data-go="recordings">${I('ArrowLeft')}Все записи</button>
-        <div class="rr-player-heading">
-          <div><span class="rr-eyebrow">${labels[r.mode]}</span><h2>${E(r.title)}</h2><p>${E(r.date)} · ${people(r.people)}</p></div>${menuButton(index)}
-        </div>
+        <header class="rr-player-heading">
+          ${desktop ? heading : `<div>${heading}</div>${menuButton(index)}`}
+        </header>
         <div class="rr-player-layout">
           <div class="rr-playback">
             <div class="rr-player-stage">
@@ -171,17 +228,16 @@
               ${r.processing
                 ? `<div class="rr-stage-message"><strong>Встреча ещё в эфире</strong><p>Запись будет доступна после обработки.</p></div>`
                 : tracks
-                  ? `<div class="rr-stage-message"><strong>Отдельная дорожка каждого участника</strong><p>${desktop ? 'Архив можно скачать через меню «Действия с записью».' : 'Скачайте архив в разделе «Материалы».'}</p></div>`
+                  ? `<div class="rr-stage-message"><strong>Отдельная дорожка каждого участника</strong><p>Скачайте архив в блоке «Материалы».</p></div>`
                   : `<button class="rr-center-play" data-action="rrPlay" aria-label="${S().playing ? 'Приостановить' : 'Начать'} демо воспроизведения">${I(S().playing ? 'Pause' : 'Play')}</button>`}
             </div>
-            ${!r.processing && !tracks ? `<div class="rr-player-controls"><button class="icon-button" data-action="rrPlay" aria-label="Начать демо воспроизведения">${I(S().playing ? 'Pause' : 'Play')}</button><span id="rr-time">${clock(S().position)}</span><input id="rr-seek" type="range" min="0" max="${r.seconds}" value="${S().position}" aria-label="Позиция в записи"/><span>${clock(r.seconds)}</span></div><p class="rr-demo-note">Демонстрация плеера · медиафайл не подключён</p>` : ''}
+            ${playerControls(r)}
             ${retention()}
-            <button class="button secondary rr-share" data-action="rrCopy" data-index="${index}">${I('Link')}Скопировать ссылку</button>
-            ${desktop ? '' : insights(index)}
+            ${desktop ? '' : `<button class="button secondary rr-share" data-action="rrCopy" data-index="${index}">${I('Link')}Скопировать ссылку</button>${insights(index)}`}
           </div>
           <aside class="rr-player-info">
             <section class="rr-info-card"><h3>О записи</h3>${details(r)}</section>
-            ${desktop ? '' : materialCard(r, index)}
+            ${materialCard(r, index, desktop)}
           </aside>
         </div>
       </section>`, 'meetings', 'rr-content');

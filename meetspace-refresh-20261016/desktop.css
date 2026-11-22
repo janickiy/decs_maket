@@ -191,6 +191,39 @@ kbd { font: 10px "Segoe UI", Inter, sans-serif; color: var(--muted); background:
 .is-immersive .desktop-sidebar, .is-focused .desktop-sidebar { display: none; }
 .is-immersive .desktop-workspace, .is-focused .desktop-workspace { grid-template-columns: minmax(0, 1fr); }
 
+.desktop-app .call-video-area[data-layout="speaker"] .call-video-stack {
+  --call-tile-height: clamp(92px, 20cqh, 132px);
+  width: 100%;
+}
+.desktop-app .call-video-area[data-layout="speaker"] .call-participant-strip {
+  display: flex;
+  padding-bottom: 4px;
+  overflow: auto hidden;
+}
+.desktop-app .call-video-area[data-layout="speaker"] .call-participant-strip > li {
+  flex: 1 0 152px;
+}
+.desktop-app .call-video-area[data-layout="speaker"] .call-participant-tile {
+  height: var(--call-tile-height);
+}
+
+@media (min-width: 780px) {
+  .desktop-app .call-controls {
+    --call-control-width: 76px;
+    --call-control-gap: 6px;
+    grid-auto-columns: var(--call-control-width);
+    gap: var(--call-control-gap);
+    /* Offset the extra control to the right so the share button stays at mid-screen. */
+    margin-inline-start: calc(var(--call-control-width) + var(--call-control-gap));
+  }
+}
+
+@media (max-width: 779px) {
+  .desktop-app .call-video-area[data-layout="speaker"] .call-video-frame {
+    max-width: 540px;
+  }
+}
+
 /* Keyboard command palette and help. */
 .desktop-help-intro { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
 .desktop-shortcuts { border-top: 1px solid var(--line); }

@@ -39,14 +39,19 @@
       M.screens[screen]?.title ||
       "MeetSpace";
     const search = screen === "messages";
+    const desktop = document.body.classList.contains("desktop-app");
+    const desktopBell = desktop && ["calendar", "recordings", "folders"].includes(screen);
+    const showBell = desktopBell || ["meetings", "messages", "thread", "chat-info"].includes(screen);
+    const hideBack = desktopBell || (desktop && screen === "recording") || ["settings", "chat-info"].includes(screen);
     const headerAction = search
       ? `<button class="icon-button" data-action="screenSearch" aria-label="Поиск чатов" aria-expanded="${Boolean(M.state.searchOpen?.messages)}">${I("Search")}</button>`
       : screen === "meetings"
         ? `<button class="icon-button" data-go="calendar" aria-label="Открыть календарь">${I("CalendarDays")}</button><button class="icon-button" data-go="recordings" aria-label="Записи встреч">${I("CirclePlay")}</button>`
-        : screen === "settings" || screen === "chat-info"
+        : hideBack
           ? ""
           : `<button class="icon-button" data-go="meetings" aria-label="Назад к встречам">${I("ArrowLeft")}</button>`;
-    return `<div class="shell tm-shell screen-${screen} ${conversation ? "thread-shell" : ""}">${status()}<div class="app-layout"><div class="app-main"><header class="app-header"><div class="tm-heading"><img src="assets/brand-mark.svg" class="tm-desktop-brand" alt="MeetSpace"/><h1>${E(title)}</h1></div><div class="header-actions">${headerAction}${["meetings", "messages", "thread", "chat-info"].includes(screen) ? M.renderNotificationBell?.() || "" : ""}</div></header><div class="tm-screen-stage"><main class="content ${extra}">${content}</main>${search ? `<button class="tm-fab chat-fab" data-action="newChat" aria-label="Новый чат">${I("Plus")}<span>Новый чат</span></button>` : ""}</div><nav class="bottom-nav" aria-label="Основная навигация">${nav(active)}</nav></div></div></div>`;
+    const notificationBell = showBell ? M.renderNotificationBell?.() || "" : "";
+    return `<div class="shell tm-shell screen-${screen} ${conversation ? "thread-shell" : ""}">${status()}<div class="app-layout"><div class="app-main"><header class="app-header"><div class="tm-heading"><img src="assets/brand-mark.svg" class="tm-desktop-brand" alt="MeetSpace"/><h1>${E(title)}</h1></div><div class="header-actions">${headerAction}${notificationBell}</div></header><div class="tm-screen-stage"><main class="content ${extra}">${content}</main>${search ? `<button class="tm-fab chat-fab" data-action="newChat" aria-label="Новый чат">${I("Plus")}<span>Новый чат</span></button>` : ""}</div><nav class="bottom-nav" aria-label="Основная навигация">${nav(active)}</nav></div></div></div>`;
   };
   M.shell = shell;
   const serverAddress = () =>
@@ -458,8 +463,9 @@
         "meetings",
       ),
   };
-  const callControl = (label, icon, action, active, extra = "") =>
-    `<button type="button" class="call-control ${action === "leaveCall" ? "leave" : ""}" data-action="${action}" aria-label="${label}" title="${label}" ${active === undefined ? "" : `aria-pressed="${active}"`} ${extra}>${I(icon)}<span>${label}</span></button>`;
+  const callControl = (label, icon, action, active, { accessibleLabel = label, dialog = false } = {}) =>
+    `<button type="button" class="call-control ${action === "leaveCall" ? "leave" : ""}" data-action="${action}" aria-label="${accessibleLabel}" title="${accessibleLabel}" ${active === undefined ? "" : `aria-pressed="${active}"`} ${dialog ? 'aria-haspopup="dialog"' : ""}>${I(icon)}<span>${label}</span></button>`;
+  const liveCallStatus = () => M.state.callScreenSharing ? "Демо: вы делитесь экраном" : "Встреча в эфире";
   const meetingKey = () => M.state.meetingMeta?.id || M.state.meetingTitle || "design";
   const callViewPreferences = new Map();
   const callCompact = window.matchMedia("(max-width: 779px)");
@@ -597,7 +603,7 @@
         <div class="call-video-label"><span>${E(name)}</span>${I(icon)}</div>
       </section>`;
   };
-  const renderCallVideo = () => {
+  const renderCallVideo = (desktop) => {
     const { layout = callCompact.matches ? "speaker" : "gallery", pinnedId } = callView();
     const initials = M.profileInitials?.() || "АС";
     const localAvatar = M.profileAvatarMarkup?.(initials) || E(initials);
@@ -611,6 +617,7 @@
       ...participants.filter(({ id }) => id === "self"),
     ];
     const tiles = layout === "gallery" ? gallery : gallery.filter((person) => person !== featured);
+    const pagedRail = layout === "speaker" && !desktop;
     return `<div class="call-video-area" data-layout="${layout}">
       <div class="call-video-viewbar">
         <div class="call-layout-switch" role="group" aria-label="Вид видеовстречи">${callLayouts.map(({ id, label, icon }) =>
@@ -620,7 +627,7 @@
       </div>
       <div class="call-video-stage"><div class="call-video-stack">
         ${layout === "speaker" && featured ? renderCallSpeaker(featured, Boolean(pinned), localAvatar) : ""}
-        ${tiles.length ? (layout === "speaker" ? renderCallSpeakerRail(tiles) : renderCallParticipantStrip(tiles)) : ""}
+        ${tiles.length ? (pagedRail ? renderCallSpeakerRail(tiles) : renderCallParticipantStrip(tiles)) : ""}
       </div></div>
     </div>`;
   };
@@ -630,10 +637,12 @@
     render: () => {
       const title = M.state.meetingTitle || "Дизайн-синхронизация";
       const reconnecting = reconnectingMeeting === meetingKey();
+      const desktop = document.body.classList.contains("desktop-app");
+      const sharing = M.state.callScreenSharing;
       return `<main class="call-screen">${status()}
         <header class="call-header">
           <button type="button" class="call-back" data-go="meetings" aria-label="К списку встреч" title="К списку встреч">${I("ArrowLeft")}</button>
-          <div class="call-heading"><h1 title="${E(title)}">${E(title)}</h1><p role="status">${reconnecting ? "Переподключение…" : "Встреча в эфире"}</p></div>
+          <div class="call-heading"><h1 title="${E(title)}">${E(title)}</h1><p role="status">${reconnecting ? "Переподключение…" : liveCallStatus()}</p></div>
           <time class="call-duration" datetime="PT12M48S" aria-label="Время встречи: 12 минут 48 секунд">12:48</time>
           <div class="call-header-actions" role="group" aria-label="Действия встречи">
             ${M.renderRecordingControl()}
@@ -641,13 +650,14 @@
             <button type="button" class="call-header-action" data-action="callReconnect" aria-label="Переподключиться" title="Переподключиться" aria-disabled="${reconnecting}">${I("RefreshCw")}</button>
           </div>
         </header>
-        <div class="call-body">${renderCallVideo()}${M.renderMeetingChat()}</div>
+        <div class="call-body">${renderCallVideo(desktop)}${M.renderMeetingChat()}</div>
         <footer class="call-toolbar"><div class="call-controls" role="group" aria-label="Управление видеовстречей">
           ${callControl("Микрофон", M.state.mic ? "Mic" : "MicOff", "mic", M.state.mic)}
           ${callControl("Камера", M.state.camera ? "Video" : "VideoOff", "camera", M.state.camera)}
+          ${desktop ? callControl("Экран", sharing ? "ScreenShareOff" : "MonitorUp", "callShare", sharing, { accessibleLabel: "Поделиться экраном" }) : ""}
           ${callControl("Участники", "Users", "callParticipants", M.state.callPanel === "participants")}
           ${callControl("Чат", "MessageCircle", "callChat", M.state.callPanel === "chat")}
-          ${callControl("Выйти", "LogOut", "leaveCall", undefined, 'aria-haspopup="dialog"')}
+          ${callControl("Выйти", "LogOut", "leaveCall", undefined, { dialog: true })}
         </div></footer>
       </main>`;
     },
@@ -936,6 +946,11 @@
       M.render(false);
       document.querySelector('.call-layout-option[aria-pressed="true"]')?.focus();
     },
+    callShare: () => {
+      M.state.callScreenSharing = !M.state.callScreenSharing;
+      M.render(false);
+      document.querySelector('[data-action="callShare"]')?.focus();
+    },
     callReconnect: () => {
       const key = meetingKey();
       if (reconnectingMeeting === key) return;
@@ -949,7 +964,7 @@
         const button = document.querySelector('[data-action="callReconnect"]');
         button?.setAttribute("aria-disabled", "false");
         const status = document.querySelector(".call-heading [role=status]");
-        if (status) status.textContent = "Встреча в эфире";
+        if (status) status.textContent = liveCallStatus();
         M.toast("Демо: подключение восстановлено");
       }, 900);
     },

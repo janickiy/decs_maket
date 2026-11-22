@@ -1,0 +1,119 @@
+.rr-library {
+  container: recording-library / inline-size;
+}
+
+.rr-view-list .rr-card-actions {
+  display: grid;
+  grid-template-columns: 7rem 44px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.rr-view-list .rr-watch {
+  justify-content: flex-start;
+  padding: 8px 12px;
+}
+
+.rr-view-list .rr-watch span {
+  display: inline;
+}
+
+.rr-view-list .rr-watch svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.rr-library .rr-delete-button {
+  grid-column: 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: var(--danger);
+}
+
+.rr-library .rr-delete-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.rr-library .rr-delete-button:hover {
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+}
+
+@container recording-library (max-width: 904px) {
+  .rr-view-list .rr-card {
+    grid-template-columns: 128px minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+
+  .rr-view-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container recording-library (max-width: 600px) {
+  .rr-view-list .rr-card {
+    grid-template-columns: 84px minmax(0, 1fr) 44px;
+    gap: 8px;
+  }
+
+  .rr-view-list .rr-card-actions {
+    grid-template-columns: 44px;
+    gap: 0;
+  }
+
+  .rr-view-list .rr-delete-button {
+    grid-column: 1;
+  }
+
+  .rr-view-list .rr-watch {
+    display: none;
+  }
+
+  .rr-view-list .rr-processing {
+    justify-self: center;
+  }
+
+  .rr-list-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .rr-view-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.desktop-app .rr-player-page {
+  container: recording-player / inline-size;
+}
+
+.desktop-app .rr-player-heading {
+  display: flow-root;
+  overflow-wrap: anywhere;
+}
+
+.desktop-app .rr-player-info .rr-material .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+.desktop-app .rr-player-controls .icon-button:hover {
+  background: #384258;
+  color: #fff;
+}
+
+@container recording-player (max-width: 900px) {
+  .rr-player-layout {
+    grid-template-columns: minmax(0, 1.35fr) minmax(250px, 1fr);
+    gap: 16px;
+  }
+}
+
+@container recording-player (max-width: 650px) {
+  .rr-player-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
