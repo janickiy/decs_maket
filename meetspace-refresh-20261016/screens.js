@@ -42,10 +42,10 @@
     const desktop = document.body.classList.contains("desktop-app");
     const desktopBell = desktop && ["calendar", "recordings", "folders"].includes(screen);
     const showBell = desktopBell || ["meetings", "messages", "thread", "chat-info"].includes(screen);
-    const hideBack = desktopBell || (desktop && screen === "recording") || ["settings", "chat-info"].includes(screen);
+    const hideBack = desktopBell || (desktop && screen === "recording") || ["meetings", "settings", "chat-info"].includes(screen);
     const headerAction = search
       ? `<button class="icon-button" data-action="screenSearch" aria-label="Поиск чатов" aria-expanded="${Boolean(M.state.searchOpen?.messages)}">${I("Search")}</button>`
-      : screen === "meetings"
+      : screen === "meetings" && !desktop
         ? `<button class="icon-button" data-go="calendar" aria-label="Открыть календарь">${I("CalendarDays")}</button><button class="icon-button" data-go="recordings" aria-label="Записи встреч">${I("CirclePlay")}</button>`
         : hideBack
           ? ""

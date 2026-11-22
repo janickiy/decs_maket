@@ -198,18 +198,20 @@ kbd { font: 10px "Segoe UI", Inter, sans-serif; color: var(--muted); background:
 
 .desktop-app .call-video-area[data-layout="speaker"] .call-video-stack {
   --call-tile-height: clamp(92px, 20cqh, 132px);
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
 }
 .desktop-app .call-video-area[data-layout="speaker"] .call-participant-strip {
   display: flex;
   padding-bottom: 4px;
   overflow: auto hidden;
-}
-.desktop-app .call-video-area[data-layout="speaker"] .call-participant-strip > li {
-  flex: 1 0 152px;
+  scrollbar-color: var(--call-muted) transparent;
 }
 .desktop-app .call-video-area[data-layout="speaker"] .call-participant-tile {
   height: var(--call-tile-height);
+}
+.desktop-app .call-video-area[data-layout="speaker"] .call-participant-tile:focus-visible {
+  outline-offset: -3px;
 }
 
 @media (min-width: 780px) {

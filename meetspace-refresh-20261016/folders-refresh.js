@@ -3,7 +3,7 @@
   const M = window.MS, E = (v) => M.escape(v), I = (v) => M.icon(v);
   let stores = {};
   const account = () => M.accountManagerSnapshot?.().activeId || 'personal';
-  const fresh = () => ({ selected: null, filter: 'all', query: '', folders: [
+  const fresh = () => ({ selected: null, view: 'grid', filter: 'all', query: '', folders: [
     { id: 'product', name: 'Команда продукта', items: ['chat:team', 'meeting:design', 'chat:anna', 'meeting:review'] },
     { id: 'release', name: 'Запуск продукта', items: ['chat:dev', 'meeting:release'] },
     { id: 'personal', name: 'Личное', items: ['chat:max'] },
@@ -30,9 +30,15 @@
   ];
   const entry = (key) => entries().find((item) => item.key === key);
   const quantity = (n, forms) => `${n} ${forms[n % 100 >= 11 && n % 100 <= 14 ? 2 : n % 10 === 1 ? 0 : n % 10 >= 2 && n % 10 <= 4 ? 1 : 2]}`;
-  const count = (folder) => {
-    const items = folder.items.map(entry).filter(Boolean), chats = items.filter((item) => item.type === 'chat').length;
-    return `${quantity(items.length, ['элемент', 'элемента', 'элементов'])} · ${quantity(chats, ['чат', 'чата', 'чатов'])} · ${quantity(items.length - chats, ['встреча', 'встречи', 'встреч'])}`;
+  const isDesktop = document.body.classList.contains('desktop-app');
+  const folderItems = (folder, catalog) => folder.items.map((key) => catalog.get(key)).filter(Boolean);
+  const catalog = () => new Map(entries().map((item) => [item.key, item]));
+  const count = (items) => {
+    const chats = items.filter((item) => item.type === 'chat').length;
+    const chatsLabel = quantity(chats, ['чат', 'чата', 'чатов']);
+    const meetingsLabel = quantity(items.length - chats, ['встреча', 'встречи', 'встреч']);
+    if (isDesktop) return [chats && chatsLabel, items.length > chats && meetingsLabel].filter(Boolean).join(' · ') || 'Пустая папка';
+    return `${quantity(items.length, ['элемент', 'элемента', 'элементов'])} · ${chatsLabel} · ${meetingsLabel}`;
   };
   const formName = (folder, done) => M.modal(folder ? 'Переименовать папку' : 'Новая папка', `<form class="stack" id="folder-name-form"><label class="field">Название папки<input id="folder-name-input" name="name" value="${E(folder?.name || '')}" placeholder="Например, Проект Альфа" maxlength="50" required autocomplete="off"/></label><p class="field-error" id="folder-name-error" role="alert" hidden></p><button class="button primary">${folder ? 'Сохранить' : 'Создать папку'}</button></form>`, () => {
     document.getElementById('folder-name-form').onsubmit = (event) => {
@@ -46,10 +52,51 @@
     };
   });
   const itemRow = (item) => `<article class="pf-item"><button class="pf-item-link" data-action="folderOpenItem" data-item="${E(item.key)}"><span class="pf-item-icon ${item.type}">${I(item.icon)}</span><span><strong>${E(item.name)}</strong><small>${E(item.detail)}</small></span>${I('ChevronRight')}</button><button class="icon-button" data-action="folderRemoveItem" data-item="${E(item.key)}" aria-label="Убрать из папки: ${E(item.name)}">${I('FolderMinus')}</button></article>`;
-  const filtered = () => (active()?.items || []).map(entry).filter(Boolean).filter((item) => (state().filter === 'all' || state().filter === item.type) && item.name.toLocaleLowerCase('ru').includes(state().query.trim().toLocaleLowerCase('ru')));
+  const filtered = () => folderItems(active(), catalog()).filter((item) => (state().filter === 'all' || state().filter === item.type) && item.name.toLocaleLowerCase('ru').includes(state().query.trim().toLocaleLowerCase('ru')));
   const results = () => filtered().map(itemRow).join('') || `<div class="pf-empty">${I('Folder')}<h3>${state().query || state().filter !== 'all' ? 'Ничего не найдено' : 'В папке пока пусто'}</h3><p>${state().query || state().filter !== 'all' ? 'Измените поиск или выберите другой тип.' : 'Добавьте нужные встречи и чаты.'}</p></div>`;
-  const list = () => `<div class="pf-heading"><div><span class="pf-eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО</span><h2>Всё нужное — вместе</h2><p>Соберите встречи и чаты по проектам.</p></div><button class="button primary" data-action="folderCreate">${I('Plus')}<span>Новая папка</span></button></div><div class="pf-folder-grid">${state().folders.map((f) => `<article class="pf-folder"><button class="pf-folder-link" data-action="folderOpen" data-folder="${E(f.id)}"><span class="pf-folder-symbol">${I('Folder')}</span><strong>${E(f.name)}</strong><small>${count(f)}</small></button><button class="icon-button pf-folder-menu" data-action="folderMenu" data-folder="${E(f.id)}" aria-label="Действия с папкой ${E(f.name)}">${I('Ellipsis')}</button></article>`).join('') || '<div class="pf-empty"><h3>Создайте первую папку</h3><p>В ней можно собрать чаты и встречи.</p></div>'}</div><div class="pf-private-note">${I('LockKeyhole')}<p>Папки видны только вам. Чаты и встречи могут находиться сразу в нескольких папках.</p></div>`;
-  const detail = (folder) => `<button class="text-action pf-back" data-action="folderList">${I('ArrowLeft')} Все папки</button><div class="pf-heading"><div><span class="pf-eyebrow">ВАША ПАПКА</span><h2>${E(folder.name)}</h2><p>${count(folder)}</p></div><div class="pf-heading-actions"><button class="button primary" data-action="folderAddItems">${I('Plus')} Добавить</button><button class="icon-button" data-action="folderMenu" data-folder="${E(folder.id)}" aria-label="Действия с папкой">${I('Ellipsis')}</button></div></div><div class="pf-toolbar"><div class="pf-tabs" role="group" aria-label="Тип элементов">${[['all','Все'],['meeting','Встречи'],['chat','Чаты']].map(([id,label]) => `<button data-action="folderFilter" data-filter="${id}" aria-pressed="${state().filter === id}">${label}</button>`).join('')}</div><label class="search-box">${I('Search')}<input type="search" id="folder-search" value="${E(state().query)}" placeholder="Найти в папке" aria-label="Найти в папке"/></label></div><div class="pf-items" id="folder-results" aria-live="polite">${results()}</div>`;
+  const folderTone = (id) => id === 'release' ? 'mint' : id === 'personal' ? 'honey' : 'iris';
+  const folderArt = '<span class="pf-folder-art" aria-hidden="true"><span class="pf-paper"></span><span class="pf-cover"></span></span>';
+  const folderMenu = (folder, extraClass = '') => `<button class="icon-button ${extraClass}" data-action="folderMenu" data-folder="${E(folder.id)}" aria-label="Действия с папкой ${E(folder.name)}">${I('Ellipsis')}</button>`;
+  const folderCard = (folder, items) => {
+    const id = E(folder.id), name = E(folder.name);
+    if (!isDesktop) return `<article class="pf-folder"><button class="pf-folder-link" data-action="folderOpen" data-folder="${id}"><span class="pf-folder-symbol">${I('Folder')}</span><strong>${name}</strong><small>${count(items)}</small></button>${folderMenu(folder, 'pf-folder-menu')}</article>`;
+    const preview = items.slice(0, 2).map((item) => `<span class="pf-preview-line">${I(item.icon)}<span>${E(item.name)}</span></span>`).join('');
+    return `<article class="pf-card" data-tone="${folderTone(folder.id)}">
+      <button class="pf-card-open" data-action="folderOpen" data-folder="${id}">
+        <span class="pf-card-art">${folderArt}</span>
+        <span class="pf-card-body"><strong>${name}</strong><small>${count(items)}</small>
+          ${preview ? `<span class="pf-card-preview">${preview}</span>` : ''}
+        </span>
+      </button>
+      ${folderMenu(folder, 'pf-card-menu')}
+    </article>`;
+  };
+  const list = () => {
+    const create = `<button class="button primary" data-action="folderCreate">${I('Plus')}<span>Новая папка</span></button>`;
+    const view = state().view === 'list' ? 'list' : 'grid';
+    const switcher = isDesktop ? `<div class="rr-view-switch" role="group" aria-label="Вид папок">
+      ${[['list', 'List', 'Список'], ['grid', 'Grid2X2', 'Плитка']].map(([id, icon, label]) =>
+        `<button type="button" data-action="folderView" data-view="${id}" aria-controls="pf-collection" aria-pressed="${view === id}" aria-label="${label}" title="${label}">${I(icon)}</button>`).join('')}
+    </div>` : '';
+    const heading = isDesktop
+      ? `<div class="pf-collection-heading"><div><h2>Мои папки</h2><p>${I('LockKeyhole')} Видны только вам</p></div><div class="pf-collection-actions">${create}${switcher}</div></div>`
+      : `<div class="pf-heading"><div><span class="pf-eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО</span><h2>Всё нужное — вместе</h2><p>Соберите встречи и чаты по проектам.</p></div>${create}</div>`;
+    const lookup = catalog();
+    const cards = state().folders.map((folder) => folderCard(folder, folderItems(folder, lookup)));
+    const note = isDesktop ? '' : `<div class="pf-private-note">${I('LockKeyhole')}<p>Папки видны только вам. Чаты и встречи могут находиться сразу в нескольких папках.</p></div>`;
+    return `${heading}<div class="pf-folder-grid" id="pf-collection" data-view="${view}">${cards.join('') || '<div class="pf-empty"><h3>Создайте первую папку</h3><p>В ней можно собрать чаты и встречи.</p></div>'}</div>${note}`;
+  };
+  const detail = (folder) => {
+    const items = folderItems(folder, catalog());
+    const heading = `<div class="pf-detail-title">${isDesktop ? `<span class="pf-detail-symbol">${folderArt}</span>` : ''}<div>${isDesktop ? '' : '<span class="pf-eyebrow">ВАША ПАПКА</span>'}<h2>${E(folder.name)}</h2><p>${count(items)}</p></div></div>`;
+    const filters = [['all', 'Все'], ['meeting', 'Встречи'], ['chat', 'Чаты']].map(([id, label]) =>
+      `<button data-action="folderFilter" data-filter="${id}" aria-pressed="${state().filter === id}">${label}</button>`).join('');
+    return `<button class="text-action pf-back" data-action="folderList">${I('ArrowLeft')} Все папки</button>
+      <div class="pf-heading" data-tone="${folderTone(folder.id)}">${heading}<div class="pf-heading-actions"><button class="button primary" data-action="folderAddItems">${I('Plus')} Добавить</button>${folderMenu(folder)}</div></div>
+      <div class="pf-detail-panel"><div class="pf-toolbar"><div class="pf-tabs" role="group" aria-label="Тип элементов">${filters}</div>
+        <label class="search-box">${I('Search')}<input type="search" id="folder-search" value="${E(state().query)}" placeholder="Найти в папке" aria-label="Найти в папке"/></label>
+      </div><div class="pf-items" id="folder-results" aria-live="polite">${results()}</div></div>`;
+  };
   M.screens.folders = {
     title: 'Папки', group: 'Рабочее пространство',
     render: () => M.shell(`<section class="pf-page">${active() ? detail(active()) : list()}</section>`, 'messages', 'pf-content'),
@@ -65,6 +112,13 @@
   Object.assign(M.actions, {
     folders: () => { state().selected = null; M.go('folders'); },
     folderList: () => { state().selected = null; M.render(); },
+    folderView: (button) => {
+      const view = button.dataset.view;
+      state().view = view;
+      document.getElementById('pf-collection').dataset.view = view;
+      button.parentElement.querySelectorAll('button').forEach((option) => option.setAttribute('aria-pressed', option === button));
+      M.productStateChanged?.();
+    },
     folderOpen: (b) => { state().selected = b.dataset.folder; state().filter = 'all'; state().query = ''; M.go('folders'); },
     folderCreate: () => formName(),
     folderFilter: (b) => { state().filter = b.dataset.filter; M.render(); },
