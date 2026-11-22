@@ -88,6 +88,11 @@ kbd { font: 10px "Segoe UI", Inter, sans-serif; color: var(--muted); background:
 .desktop-app .tm-shell .content.flush, .desktop-app .tm-shell .content.account-content { padding: 0; }
 .desktop-app .tm-shell .header-actions .icon-button { width: 34px; height: 34px; border-radius: 6px; }
 .desktop-app .tm-shell .header-actions svg { width: 20px; height: 20px; }
+.desktop-app .header-actions .nt-badge {
+  /* Keep the tablet offset from the bell's center as the button width changes. */
+  top: calc(50% - 19px);
+  right: calc(50% - 22px);
+}
 .desktop-app .button { min-height: 36px; border-radius: 7px; font-size: 12px; padding: 8px 16px; }
 .desktop-app .icon-button { width: 36px; height: 36px; border-radius: 7px; }
 .desktop-app .button.primary { background: var(--accent); color: white; }
