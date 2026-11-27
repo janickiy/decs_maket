@@ -164,6 +164,45 @@ kbd { font: 10px "Segoe UI", Inter, sans-serif; color: var(--muted); background:
 .desktop-app .account-theme-grid { gap: 16px; }
 .desktop-app .account-theme-caption { font-size: .9em; }
 
+/* Connection details use the same bounded cards and controls as other settings. */
+.desktop-app #account-connection-form { max-width: 640px; min-width: 0; gap: 20px; padding: 22px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.desktop-app #account-connection-form .account-field { min-width: 0; }
+.desktop-app #account-connection-form input { min-height: 40px; font-size: calc(14px * var(--account-scale)); }
+.desktop-app #account-connection-form input[aria-invalid="true"] { border-color: var(--danger); }
+.desktop-app #account-connection-form .account-error { font-size: calc(12px * var(--account-scale)); line-height: 1.5; overflow-wrap: anywhere; }
+.desktop-app #account-connection-form .account-save-row { gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+.desktop-app #account-connection-form .button { min-height: 40px; font-size: .9em; }
+.desktop-app #account-connection-form .account-saved { min-width: 0; overflow-wrap: anywhere; }
+.desktop-app #account-connection-form .account-saved:empty { display: none; }
+.desktop-app #account-connection-form + .account-note { max-width: 640px; margin-top: 16px; font-size: .86em; }
+.desktop-app #account-connection-form + .account-note > span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 759px) {
+  .desktop-app #account-connection-form { padding: 16px; }
+  .desktop-app #account-connection-form input { font-size: max(16px, calc(14px * var(--account-scale))); }
+}
+@media (max-width: 599px) {
+  .desktop-app #account-connection-form .button, .desktop-app #account-connection-form .account-saved:not(:empty) { width: 100%; }
+}
+
+/* Keep both account authentication forms consistent with desktop settings. */
+.desktop-app .accounts-auth-tabs { gap: 4px; padding: 4px; border-radius: 8px; margin-bottom: 22px; }
+.desktop-app .accounts-auth-tabs button { min-width: 0; min-height: 34px; padding: 8px 12px; border-radius: 5px; }
+.desktop-app .accounts-add-form { gap: 18px; }
+.desktop-app .accounts-add-form > *, .desktop-app .accounts-password { min-width: 0; }
+.desktop-app .accounts-add-form .account-field, .desktop-app .accounts-password-field { gap: 7px; }
+.desktop-app .accounts-add-form input { min-height: 40px; padding: 8px 12px; font-size: calc(14px * var(--account-scale)); border: 1px solid #d2d3df; border-bottom-color: #a3a4b4; border-radius: 6px; }
+.desktop-app .accounts-password input { padding-right: 44px; }
+.desktop-app .accounts-password button { top: 1px; right: 1px; width: 38px; height: calc(100% - 2px); border-radius: 5px; }
+.desktop-app .accounts-password button:hover { color: var(--accent); background: var(--accent-soft); }
+.desktop-app .accounts-password button svg { width: 18px; height: 18px; }
+.desktop-app .accounts-add-form .button { min-height: 40px; }
+.desktop-app .accounts-add-form .accounts-form-error { overflow-wrap: anywhere; }
+[data-theme="dark"] .desktop-app .accounts-add-form input { border-color: var(--line); border-bottom-color: var(--muted); }
+.desktop-app .accounts-add-form input[aria-invalid="true"] { border-color: var(--danger); }
+@media (max-width: 759px) {
+  .desktop-app .accounts-add-form input { font-size: max(16px, calc(14px * var(--account-scale))); }
+}
+
 /* Workspace pages share the desktop spacing and independent scrolling. */
 .desktop-app .cf-page { max-width: 1160px; margin: 0 auto; }
 .desktop-app .cf-quick, .desktop-app .cf-join { border-radius: 9px; }
