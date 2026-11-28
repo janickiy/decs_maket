@@ -212,6 +212,56 @@ kbd { font: 10px "Segoe UI", Inter, sans-serif; color: var(--muted); background:
 .desktop-app .cf-search.search-box { height: 38px; border-radius: 6px; background: var(--surface); }
 .desktop-app .cf-filter-button { height: 38px; border-radius: 6px; }
 .desktop-app .cf-filters select, .desktop-app .cf-filters input { border-radius: 6px; }
+.desktop-app .cf-results-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 12px;
+}
+.desktop-app .cf-results-toolbar .cf-list-caption { margin: 0; }
+.desktop-app .cf-results-toolbar .rr-view-switch { flex-shrink: 0; }
+.desktop-app .cf-results[data-view="grid"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+.desktop-app .cf-results[data-view="grid"] .cf-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+.desktop-app .cf-results[data-view="grid"] .cf-date-block {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-self: flex-start;
+  gap: 4px 8px;
+  min-height: 36px;
+  max-width: calc(100% - 44px);
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface2);
+  text-align: left;
+}
+.desktop-app .cf-results[data-view="grid"] .cf-date-block strong { font-size: 14px; }
+.desktop-app .cf-results[data-view="grid"] .cf-date-block > svg { width: 16px; height: 16px; }
+.desktop-app .cf-results[data-view="grid"] .cf-title { padding-right: 0; }
+.desktop-app .cf-results[data-view="grid"] .cf-entry-copy p { display: block; margin: 6px 0; }
+.desktop-app .cf-results[data-view="grid"] .cf-attendees { overflow-wrap: anywhere; }
+.desktop-app .cf-results[data-view="grid"] .cf-entry-actions { flex-direction: row; margin-top: auto; }
+.desktop-app .cf-results[data-view="grid"] .cf-entry-actions.details-only { display: contents; }
+.desktop-app .cf-results[data-view="grid"] .cf-entry-actions .icon-button {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+}
+.desktop-app .cf-results[data-view="grid"] .cf-empty { grid-column: 1 / -1; }
 .desktop-app .messages-layout { height: 100%; }
 .desktop-app .tm-shell .conversation { padding: 12px 10px; border-radius: 7px; }
 .desktop-app .tm-shell .conversation .avatar { width: 40px; height: 40px; min-width: 40px; border-radius: 12px; font-size: 14px; }

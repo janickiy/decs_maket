@@ -3,6 +3,7 @@
   const M = window.MS,
     I = (name) => M.icon(name),
     E = (value) => M.escape(value);
+  const isDesktop = document.body.classList.contains("desktop-app");
   const tabs = [
     ["upcoming", "Предстоящие"],
     ["active", "Активные"],
@@ -21,6 +22,7 @@
       from: "",
       to: "",
     });
+  const meetingView = () => isDesktop && state().view === "grid" ? "grid" : "list";
   const fixtures = [
     {
       id: "design",
@@ -183,6 +185,15 @@
       active: "Встречи в эфире",
       past: "Завершённые и отменённые",
     })[state().tab];
+  const resultsToolbar = () => {
+    const count = `<div class="cf-list-caption" id="meeting-result-count">${caption()} · ${matched().length}</div>`;
+    if (!isDesktop) return count;
+    const view = meetingView();
+    const buttons = [["list", "List", "Список"], ["grid", "Grid2X2", "Плитка"]].map(
+      ([id, icon, label]) => `<button type="button" data-action="meetingView" data-view="${id}" aria-controls="meetings-results" aria-pressed="${view === id}" aria-label="${label}" title="${label}">${I(icon)}</button>`,
+    ).join("");
+    return `<div class="cf-results-toolbar">${count}<div class="rr-view-switch" role="group" aria-label="Вид встреч">${buttons}</div></div>`;
+  };
   function updateResults() {
     const results = matched();
     document.getElementById("meetings-results").innerHTML =
@@ -197,7 +208,7 @@
     group: "Рабочее пространство",
     render: () =>
       M.shell(
-        `<div class="cf-page"><section class="cf-start" aria-label="Создание встречи"><div class="cf-quick-actions"><button class="cf-quick primary" data-action="newMeeting">${I("Video")}<span><strong>Новая встреча</strong><small>Начать разговор сейчас</small></span>${I("ArrowUpRight")}</button><button class="cf-quick" data-action="schedule">${I("CalendarDays")}<span><strong>Запланировать<span class="cf-desktop-word"> встречу</span></strong><small>Выбрать дату и время</small></span>${I("ArrowUpRight")}</button><button class="cf-join" data-action="join">${I("Link")}<span>Подключиться по ссылке</span>${I("ArrowRight")}</button></div></section><section class="cf-list-section" aria-label="Список встреч"><div class="cf-list-heading"><h2>Мои встречи</h2><span>Москва · UTC+3</span></div><div class="cf-search-row"><label class="search-box cf-search">${I("Search")}<input id="meeting-search" type="search" aria-label="Найти встречу" placeholder="Найти встречу" value="${E(state().query)}"/></label><button id="clear-meeting-search" class="icon-button cf-clear" aria-label="Очистить поиск" ${state().query ? "" : "hidden"}>${I("X")}</button><button class="cf-filter-button" data-action="meetingFilters" aria-label="Фильтры встреч">${I("SlidersHorizontal")}${filterCount() ? `<span>${filterCount()}</span>` : ""}</button></div><div class="cf-tabs" role="tablist" aria-label="Статус встреч">${tabs.map(([id, label]) => `<button role="tab" id="meeting-tab-${id}" aria-controls="meetings-results" aria-selected="${state().tab === id}" tabindex="${state().tab === id ? 0 : -1}" data-meeting-tab="${id}">${label}</button>`).join("")}</div><form class="cf-filters" id="desktop-meeting-filters">${fields()}<button class="icon-button" type="button" data-action="resetMeetings" aria-label="Сбросить фильтры">${I("RotateCcw")}</button></form><div class="cf-mobile-filters"><button data-action="meetingFilters">${I("Users")}${scopes[state().scope]}${I("ChevronDown")}</button><button data-action="meetingFilters" class="${state().from || state().to ? "selected" : ""}">${I("CalendarDays")}${state().from || state().to ? "Период выбран" : "Период"}</button>${filterCount() ? '<button class="cf-reset" data-action="resetMeetings" aria-label="Сбросить фильтры">×</button>' : ""}</div><div class="cf-list-caption" id="meeting-result-count">${caption()} · ${matched().length}</div><div id="meetings-results" class="cf-results" role="tabpanel" tabindex="0" aria-labelledby="meeting-tab-${state().tab}" aria-live="polite">${matched().map(entry).join("") || empty()}</div></section></div>`,
+        `<div class="cf-page"><section class="cf-start" aria-label="Создание встречи"><div class="cf-quick-actions"><button class="cf-quick primary" data-action="newMeeting">${I("Video")}<span><strong>Новая встреча</strong><small>Начать разговор сейчас</small></span>${I("ArrowUpRight")}</button><button class="cf-quick" data-action="schedule">${I("CalendarDays")}<span><strong>Запланировать<span class="cf-desktop-word"> встречу</span></strong><small>Выбрать дату и время</small></span>${I("ArrowUpRight")}</button><button class="cf-join" data-action="join">${I("Link")}<span>Подключиться по ссылке</span>${I("ArrowRight")}</button></div></section><section class="cf-list-section" aria-label="Список встреч"><div class="cf-list-heading"><h2>Мои встречи</h2><span>Москва · UTC+3</span></div><div class="cf-search-row"><label class="search-box cf-search">${I("Search")}<input id="meeting-search" type="search" aria-label="Найти встречу" placeholder="Найти встречу" value="${E(state().query)}"/></label><button id="clear-meeting-search" class="icon-button cf-clear" aria-label="Очистить поиск" ${state().query ? "" : "hidden"}>${I("X")}</button><button class="cf-filter-button" data-action="meetingFilters" aria-label="Фильтры встреч">${I("SlidersHorizontal")}${filterCount() ? `<span>${filterCount()}</span>` : ""}</button></div><div class="cf-tabs" role="tablist" aria-label="Статус встреч">${tabs.map(([id, label]) => `<button role="tab" id="meeting-tab-${id}" aria-controls="meetings-results" aria-selected="${state().tab === id}" tabindex="${state().tab === id ? 0 : -1}" data-meeting-tab="${id}">${label}</button>`).join("")}</div><form class="cf-filters" id="desktop-meeting-filters">${fields()}<button class="icon-button" type="button" data-action="resetMeetings" aria-label="Сбросить фильтры">${I("RotateCcw")}</button></form><div class="cf-mobile-filters"><button data-action="meetingFilters">${I("Users")}${scopes[state().scope]}${I("ChevronDown")}</button><button data-action="meetingFilters" class="${state().from || state().to ? "selected" : ""}">${I("CalendarDays")}${state().from || state().to ? "Период выбран" : "Период"}</button>${filterCount() ? '<button class="cf-reset" data-action="resetMeetings" aria-label="Сбросить фильтры">×</button>' : ""}</div>${resultsToolbar()}<div id="meetings-results" class="cf-results" data-view="${meetingView()}" role="tabpanel" tabindex="0" aria-labelledby="meeting-tab-${state().tab}" aria-live="polite">${matched().map(entry).join("") || empty()}</div></section></div>`,
         "meetings",
         "meetings-content",
       ),
@@ -249,6 +260,14 @@
     },
   };
   Object.assign(M.actions, {
+    meetingView: (button) => {
+      state().view = button.dataset.view === "grid" ? "grid" : "list";
+      document.getElementById("meetings-results").dataset.view = meetingView();
+      button.parentElement.querySelectorAll("button").forEach((option) => {
+        option.setAttribute("aria-pressed", String(option === button));
+      });
+      M.productStateChanged?.();
+    },
     resetMeetings: () => {
       Object.assign(state(), { query: "", scope: "all", from: "", to: "" });
       M.closeModal();
